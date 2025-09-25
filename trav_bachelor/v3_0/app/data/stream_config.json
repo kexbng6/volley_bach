@@ -1,0 +1,13 @@
+{
+  "title": "Match de Volleyball de d\u00e9monstration",
+  "service": "custom",
+  "quality": "1080p30",
+  "rtmpUrl": "url_test_demo",
+  "streamKey": "123soleil",
+  "description": "Stream en direct d'un match de volleyball",
+  "autoStartRecording": false,
+  "autoStartStreaming": false,
+  "thumbnailUrl": "/static/thumbnails/d93af6af-0808-4c13-a288-adae051761e3_90b91e58-4380-4b04-8240-628ef9bb4eb6_24h1ov-28469228.jpg",
+  "thumbnailVisible": false,
+  "streamChannel": 1
+}

@@ -1,0 +1,283 @@
+import sys
+import platform
+import time
+import os
+import requests
+import json
+
+# Live Score API credentials
+SCORE_AUTH_URL='https://auth.api.geniussports.com/oauth2/token'
+SCORE_CLIENT_ID='2gh0bd4apfkbc218cds172cqup'
+SCORE_CLIENT_SECRET='jmum5k9iovb92g8qkh9kunak0on61bknh2erqtlgrcsiff83t55'
+SCORE_API_KEY='hsqNu2cUVd1Jh3hsgMaFsahJa68WSYlC4i1g1nOf'
+SOURCE_ID='GeniusScoresheet'
+SPORT_ID='7950337'
+
+# Match info API credentials
+MATCH_AUTH_URL='https://auth.geniussports.com/oauth/token'
+MATCH_CLIENT_ID='0ife9F7vFF5J37pd5nYcxazPK8zauqTA'
+MATCH_CLIENT_SECRET='UVWZXkd1XYzf4kIAJust2BVZqA2GEdJSOpiLvpl5lEhXroLm8jMHC5IejxLJ2V7Q'
+MATCH_API_KEY='a27bx9NG5P8TFIFMHO0Ju9FeVlZD8mNt8ldHNzQl'
+MATCH_API_URL='https://fixtures.api.geniussports.com/v2'
+
+# Activer le mode test pour utiliser des données locales en cas d'échec API
+USE_MOCK_DATA_ON_FAILURE = True
+
+def get_score_access_token():
+    """Get access token for the live score API"""
+    data = {
+        'grant_type': 'client_credentials',
+        'client_id': SCORE_CLIENT_ID,
+        'client_secret': SCORE_CLIENT_SECRET,
+    }
+    response = requests.post(SCORE_AUTH_URL, data=data)
+    if response.status_code == 200:
+        return response.json()['access_token']
+    else:
+        raise Exception("Failed to get access token: " + response.text)
+
+def get_match_access_token():
+    """Get access token for the match info API"""
+    data = {
+        'grant_type': 'client_credentials',
+        'client_id': MATCH_CLIENT_ID,
+        'client_secret': MATCH_CLIENT_SECRET,
+        'audience': 'https://api.geniussports.com',
+    }
+    response = requests.post(MATCH_AUTH_URL, data=data)
+    if response.status_code == 200:
+        return response.json()['access_token']
+    else:
+        raise Exception("Failed to get access token: " + response.text)
+
+def get_match_api_info(resources, id, access_token):
+    """Get information from the match API"""
+    headers = {
+        'Authorization': f'Bearer {access_token}',
+        'X-API-Key': MATCH_API_KEY,
+        'Content-Type': 'application/json',
+    }
+    url = MATCH_API_URL + '/{RESOURCES}/{ID}'
+    response = requests.get(url.format(RESOURCES=resources, ID=id), headers=headers)
+    if response.status_code == 200:
+        return response.json()
+    else:
+        raise Exception(f"Failed to get {resources}: {response.text}")
+
+def get_countries(competition_id):
+    """Get countries for a competition"""
+    try:
+        access_token = get_match_access_token()
+        competition = get_match_api_info("fixtures", competition_id, access_token)
+        competitor_a = get_match_api_info("competitors", competition['competitors'][0]['id'], access_token)
+        locality_a = get_match_api_info("localities", competitor_a['locality']['id'], access_token)
+        competitor_b = get_match_api_info("competitors", competition['competitors'][1]['id'], access_token)
+        locality_b = get_match_api_info("localities", competitor_b['locality']['id'], access_token)
+        return [locality_a['code'], locality_b['code']]
+    except Exception as e:
+        print(f"Error getting countries: {e}")
+        return ["FRA", "SUI"]  # Valeurs par défaut en cas d'erreur
+
+def get_match_live_state(fixture_id):
+    """Get the live state of a match"""
+    access_token = get_score_access_token()
+    headers = {
+        'Authorization': f'Bearer {access_token}',
+        'X-API-Key': SCORE_API_KEY,
+        'Content-Type': 'application/json',
+    }
+    url = f'https://platform.matchstate.api.geniussports.com/api/v1/sources/{SOURCE_ID}/sports/{SPORT_ID}/fixtures/{fixture_id}'
+    response = requests.get(url, headers=headers)
+    if response.status_code == 200:
+        return response.json()
+    else:
+        raise Exception(f"Failed to get match live state: {response.text}")
+
+def get_time_out(live_state, set_number, team):
+    """Get timeout information for a team and set"""
+    try:
+        if live_state['match']['sets'][set_number]['requestedTimeOuts'][team] == 1:
+            return '¹'
+        elif live_state['match']['sets'][set_number]['requestedTimeOuts'][team] == 0:
+            return '⁰'
+        else:
+            return ''
+    except (KeyError, IndexError):
+        return ''
+
+def load_mock_data(fixture_id):
+    """Charge des données de test depuis les fichiers JSON locaux"""
+    try:
+        # Vérifier si un fichier de match correspondant existe
+        file_path = f"scripts_h/{fixture_id}.json"
+        if os.path.exists(file_path):
+            with open(file_path, 'r') as f:
+                return json.load(f)
+
+        # Si aucun fichier spécifique n'existe, utiliser un exemple
+        # Chercher les fichiers .json dans le répertoire scripts_h (hors fichiers -full.json)
+        json_files = [f for f in os.listdir("scripts_h") if f.endswith(".json") and not f.endswith("-full.json")]
+
+        if json_files:
+            # Prendre le premier fichier trouvé
+            with open(f"scripts_h/{json_files[0]}", 'r') as f:
+                mock_data = json.load(f)
+                print(f"Utilisation des données de test depuis: scripts_h/{json_files[0]}")
+                return mock_data
+
+        # Si aucun fichier n'est trouvé, retourner des données statiques de base
+        return {
+            "match": {"dateTime": "2025-06-19T12:00:00Z", "id": fixture_id, "status": "Live"},
+            "teamA": {"name": "Équipe A", "country": "FRA", "sets": 1, "points": [25, 15, 0], "timeOut": ["⁰", "⁰", ""], "service": "🏐"},
+            "teamB": {"name": "Équipe B", "country": "SUI", "sets": 0, "points": [20, 12, 0], "timeOut": ["⁰", "⁰", ""], "service": " "}
+        }
+    except Exception as e:
+        print(f"Erreur lors du chargement des données de test: {e}")
+        # Données minimales en cas d'échec total
+        return {
+            "match": {"dateTime": "2025-06-19T12:00:00Z", "id": fixture_id, "status": "Test"},
+            "teamA": {"name": "Équipe Test A", "country": "FRA", "sets": 0, "points": [0, 0, 0], "timeOut": ["", "", ""], "service": ""},
+            "teamB": {"name": "Équipe Test B", "country": "SUI", "sets": 0, "points": [0, 0, 0], "timeOut": ["", "", ""], "service": ""}
+        }
+
+def get_scoreboard_data(fixture_id):
+    """Get structured scoreboard data for a match"""
+    try:
+        # Essayer d'abord de récupérer les données en direct
+        live_state = get_match_live_state(fixture_id)
+        countries = get_countries(fixture_id)
+
+        game_data = {
+            'match': {
+                'dateTime': live_state['messageTimestampUtc'],
+                'id': live_state['fixtureId'],
+                'status': live_state['matchStatus']
+            },
+            'teamA': {
+                'name': live_state['teamA']['name'],
+                'country': countries[0]
+            },
+            'teamB': {
+                'name': live_state['teamB']['name'],
+                'country': countries[1]
+            }
+        }
+
+        # Sets
+        game_data['teamA']['sets'] = live_state['match']['scoreInSets']['teamA']
+        game_data['teamB']['sets'] = live_state['match']['scoreInSets']['teamB']
+
+        # Service
+        if live_state['currentServer'] == "TeamA":
+            game_data['teamA']['service'] = '🏐'
+            game_data['teamB']['service'] = ' '
+        else:
+            game_data['teamA']['service'] = ' '
+            game_data['teamB']['service'] = '🏐'
+
+        # Points and timeouts
+        set_number = len(live_state['match']['sets'])
+
+        # Initialize points and timeouts arrays
+        game_data['teamA']['points'] = [''] * 3
+        game_data['teamA']['timeOut'] = [''] * 3
+        game_data['teamB']['points'] = [''] * 3
+        game_data['teamB']['timeOut'] = [''] * 3
+
+        # Fill with actual data based on current set
+        for i in range(min(set_number, 3)):
+            game_data['teamA']['points'][i] = live_state['match']['sets'][i]['scoreInPoints']['teamA']
+            game_data['teamA']['timeOut'][i] = get_time_out(live_state, i, 'teamA')
+            game_data['teamB']['points'][i] = live_state['match']['sets'][i]['scoreInPoints']['teamB']
+            game_data['teamB']['timeOut'][i] = get_time_out(live_state, i, 'teamB')
+
+        return game_data
+    except Exception as e:
+        print(f"Error getting scoreboard data: {e}")
+
+        # Si le mode test est activé et que l'API a échoué, utiliser des données de test
+        if USE_MOCK_DATA_ON_FAILURE:
+            print("Utilisation des données de test pour le match")
+            return load_mock_data(fixture_id)
+
+        return None
+
+def list_matches(competition_id):
+    """List all matches for a competition"""
+    try:
+        access_token = get_match_access_token()
+        headers = {
+            'Authorization': f'Bearer {access_token}',
+            'X-API-Key': MATCH_API_KEY,
+            'Content-Type': 'application/json',
+        }
+        url = f"{MATCH_API_URL}/fixtures?pageSize=200&filter=competitionId[equals]:{competition_id}"
+        response = requests.get(url, headers=headers)
+        if response.status_code == 200:
+            return response.json()
+        else:
+            raise Exception(f"Failed to get match list: {response.text}")
+    except Exception as e:
+        print(f"Error listing matches: {e}")
+
+        # En cas d'erreur, fournir quelques données de test
+        if USE_MOCK_DATA_ON_FAILURE:
+            # Rechercher les fichiers JSON dans le dossier scripts_h pour avoir des exemples de matchs
+            json_files = [f.replace(".json", "") for f in os.listdir("scripts_h")
+                         if f.endswith(".json") and not f.endswith("-full.json")]
+
+            mock_matches = {
+                "content": [
+                    {
+                        "id": f,
+                        "startDate": "2025-06-19T12:00:00Z",
+                        "status": "Live",
+                        "competitors": [
+                            {"name": f"Équipe A - Match {i+1}"},
+                            {"name": f"Équipe B - Match {i+1}"}
+                        ]
+                    } for i, f in enumerate(json_files)
+                ]
+            }
+
+            # Ajouter quelques matchs de test si aucun fichier n'a été trouvé
+            if not json_files:
+                mock_matches["content"].extend([
+                    {
+                        "id": "12397254",
+                        "startDate": "2025-06-19T14:00:00Z",
+                        "status": "Scheduled",
+                        "competitors": [
+                            {"name": "France"},
+                            {"name": "Suisse"}
+                        ]
+                    },
+                    {
+                        "id": "12424312",
+                        "startDate": "2025-06-19T16:00:00Z",
+                        "status": "Closed",
+                        "competitors": [
+                            {"name": "Italie"},
+                            {"name": "Allemagne"}
+                        ]
+                    }
+                ])
+
+            return mock_matches
+
+        return {"content": []}
+
+def save_match_data(game_id, game_data, full_data=None):
+    """Save match data to JSON files"""
+    try:
+        with open(f"{game_id}.json", 'w') as f:
+            json.dump(game_data, f)
+
+        if full_data:
+            with open(f"{game_id}-full.json", 'w') as f:
+                json.dump(full_data, f)
+
+        return True
+    except Exception as e:
+        print(f"Error saving match data: {e}")
+        return False

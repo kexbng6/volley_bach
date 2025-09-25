@@ -1,0 +1,160 @@
+{
+  "team_a": {
+    "id": "61155312-0311-47ff-b960-e165673b6c59",
+    "name": "Lyon test 2",
+    "logo": "/static/media/team_logos/2f9d6df2-94bb-4be2-8826-0049fcff8e79_asul_lyon.png",
+    "players": [
+      {
+        "numero": "3",
+        "nom": "Lambert",
+        "prenom": "Hugo",
+        "position": "Passeur",
+        "taille": "186",
+        "date_naissance": "15/04/1998"
+      },
+      {
+        "numero": "10",
+        "nom": "Simon",
+        "prenom": "Paul",
+        "position": "Attaquant",
+        "taille": "195",
+        "date_naissance": "28/09/1997"
+      },
+      {
+        "numero": "14",
+        "nom": "Fontaine",
+        "prenom": "Romain",
+        "position": "Central",
+        "taille": "208",
+        "date_naissance": "03/12/1995"
+      },
+      {
+        "numero": "5",
+        "nom": "Michel",
+        "prenom": "David",
+        "position": "R\u00e9ceptionneur-attaquant",
+        "taille": "192",
+        "date_naissance": "22/10/1996"
+      },
+      {
+        "numero": "2",
+        "nom": "Rousseau",
+        "prenom": "Kevin",
+        "position": "Lib\u00e9ro",
+        "taille": "178",
+        "date_naissance": "09/01/1999"
+      },
+      {
+        "numero": "13",
+        "nom": "Girard",
+        "prenom": "Adrien",
+        "position": "Passeur",
+        "taille": "185",
+        "date_naissance": "14/11/1997"
+      },
+      {
+        "numero": "16",
+        "nom": "Laurent",
+        "prenom": "Baptiste",
+        "position": "Central",
+        "taille": "204",
+        "date_naissance": "19/03/1996"
+      },
+      {
+        "numero": "8",
+        "nom": "Garcia",
+        "prenom": "Jonathan",
+        "position": "Attaquant",
+        "taille": "197",
+        "date_naissance": "05/06/1998"
+      },
+      {
+        "numero": "4",
+        "nom": "Fournier",
+        "prenom": "S\u00e9bastien",
+        "position": "R\u00e9ceptionneur-attaquant",
+        "taille": "194",
+        "date_naissance": "11/08/1995"
+      }
+    ]
+  },
+  "team_b": {
+    "id": "a43debbd-ebcf-458d-a351-c5c46aa6d328",
+    "name": "Lyon test",
+    "logo": "/static/media/team_logos/389e07f4-1dcc-442c-84d2-0c5574b3376f_asul_lyon.png",
+    "players": [
+      {
+        "numero": "7",
+        "nom": "Dupont",
+        "prenom": "Thomas",
+        "position": "Passeur",
+        "taille": "190",
+        "date_naissance": "12/05/1997"
+      },
+      {
+        "numero": "9",
+        "nom": "Martin",
+        "prenom": "Nicolas",
+        "position": "Attaquant",
+        "taille": "198",
+        "date_naissance": "23/08/1996"
+      },
+      {
+        "numero": "12",
+        "nom": "Bernard",
+        "prenom": "Julien",
+        "position": "Central",
+        "taille": "204",
+        "date_naissance": "08/03/1998"
+      },
+      {
+        "numero": "4",
+        "nom": "Durand",
+        "prenom": "Antoine",
+        "position": "R\u00e9ceptionneur-attaquant",
+        "taille": "195",
+        "date_naissance": "30/06/1995"
+      },
+      {
+        "numero": "1",
+        "nom": "Leroy",
+        "prenom": "Maxime",
+        "position": "Lib\u00e9ro",
+        "taille": "182",
+        "date_naissance": "14/09/1999"
+      },
+      {
+        "numero": "8",
+        "nom": "Moreau",
+        "prenom": "Lucas",
+        "position": "Passeur",
+        "taille": "188",
+        "date_naissance": "19/07/1997"
+      },
+      {
+        "numero": "15",
+        "nom": "Petit",
+        "prenom": "Vincent",
+        "position": "Central",
+        "taille": "202",
+        "date_naissance": "02/04/1996"
+      },
+      {
+        "numero": "11",
+        "nom": "Robert",
+        "prenom": "Alexandre",
+        "position": "Attaquant",
+        "taille": "196",
+        "date_naissance": "17/11/1998"
+      },
+      {
+        "numero": "6",
+        "nom": "Richard",
+        "prenom": "Mathieu",
+        "position": "R\u00e9ceptionneur-attaquant",
+        "taille": "193",
+        "date_naissance": "25/02/1995"
+      }
+    ]
+  }
+}
